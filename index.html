@@ -2,15 +2,1978 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <title>Mengalihkan ke Borang...</title>
-  <!-- Alihan pantas melalui HTML (berfungsi walaupun JS dimatikan) -->
-  <meta http-equiv="refresh" content="0; url=https://script.google.com/a/macros/miti.gov.my/s/AKfycbz14APu0KfvH-cgt5cfZy7kV6fpSbyHT2z6esTX32OFYmGy9oZgCxvQk2kkCNvAX9Dpvw/exec">
-  <script>
-    // Alihan pantas melalui JavaScript tanpa simpan sejarah 'Back'
-    window.location.replace("https://script.google.com/a/macros/miti.gov.my/s/AKfycbz14APu0KfvH-cgt5cfZy7kV6fpSbyHT2z6esTX32OFYmGy9oZgCxvQk2kkCNvAX9Dpvw/exec");
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KuizLive & Penilaian MITI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js"></script>
+  <script src="js/shim.js"></script>
+  <script src="js/api.js"></script>
+  <script type="module" src="js/firebase-init.js"></script>
 </head>
-<body>
-  <p>Sedang mengalihkan ke halaman borang... <a href="https://script.google.com/a/macros/miti.gov.my/s/AKfycbz14APu0KfvH-cgt5cfZy7kV6fpSbyHT2z6esTX32OFYmGy9oZgCxvQk2kkCNvAX9Dpvw/exec">Klik di sini jika tidak dialihkan</a>.</p>
+<body data-role="participant">
+
+  <!-- BAR NAVIGASI PESERTA (tiada log masuk diperlukan) -->
+  <header class="topbar" id="main-topbar">
+    <div class="brand" onclick="returnToLanding()">
+      <div class="brand-icon">⚡</div>
+      <span>KuizLive</span>
+      <span class="org-badge">PRO</span>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-outline btn-sm sound-toggle" onclick="toggleSound()">🔈 Klik untuk Bunyi</button>
+      <button class="btn btn-outline btn-sm" onclick="openEmbeddedManual()">📖 Panduan</button>
+      <a class="btn btn-outline btn-sm" id="nav-admin-btn" href="#" target="_top" style="text-decoration: none;">🔐 myKuiz</a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- ==========================================
+         1. HALAMAN UTAMA (LANDING PAGE + SEGMEN SERTAI SESI)
+         ========================================== -->
+    <section id="view-landing">
+      <div class="hero-grid">
+        <div class="hero-info">
+          <h1 class="hero-title">Platform Kuiz Interaktif, Penilaian Pengetahuan & Kursus</h1>
+          <p class="hero-desc">
+            Sistem bersepadu untuk sesi kuiz interaktif masa nyata, ujian penilaian pengetahuan pra/pasca latihan, serta borang penilaian keberkesanan kursus.
+          </p>
+
+          <div class="mod-cards">
+            <div class="mod-item">
+              <div class="mod-icon">🎮</div>
+              <div>
+                <strong>Kuiz Live Interaktif (Kahoot! Style)</strong>
+                <div style="font-size:0.82rem; color:var(--muted);">Pertandingan masa nyata dengan markah kelajuan, podium juara & e-kupon hadiah.</div>
+              </div>
+            </div>
+            <div class="mod-item">
+              <div class="mod-icon">📝</div>
+              <div>
+                <strong>Penilaian Pengetahuan</strong>
+                <div style="font-size:0.82rem; color:var(--muted);">Ujian gaya peperiksaan sebelum & selepas latihan. Soalan dan pilihan jawapan disusun rawak bagi setiap peserta.</div>
+              </div>
+            </div>
+            <div class="mod-item">
+              <div class="mod-icon">📋</div>
+              <div>
+                <strong>Penilaian Kursus & Latihan</strong>
+                <div style="font-size:0.82rem; color:var(--muted);">Borang kepuasan skala 1–5 (Tidak Setuju → Amat Setuju) dengan ruang ulasan.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Segmen Sertai Sesi -->
+        <div class="participate-card">
+          <div class="participate-header">
+            <h2>🎯 Sertai Sesi</h2>
+            <p id="participate-sub">Pilih avatar, masukkan PIN Sesi dan nama panggilan anda.</p>
+          </div>
+
+          <div id="detected-session-banner" class="hidden" style="background: var(--primary-soft); border: 1.5px solid #c7d2fe; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;">
+            <div style="font-size: 0.72rem; font-weight: 800; color: var(--primary); text-transform: uppercase;" id="detected-mod-label">KATEGORI SESI</div>
+            <div style="font-weight: 800; font-size: 0.98rem; color: var(--text); margin-top: 2px;" id="detected-ses-title">Tajuk Sesi</div>
+          </div>
+
+          <div class="form-group" id="avatar-group">
+            <label>Pilih Avatar Anda</label>
+            <div class="avatar-grid" id="avatar-selector"></div>
+          </div>
+
+          <div class="form-group">
+            <label>PIN Sesi (6 Aksara)</label>
+            <input type="text" id="join-pin" placeholder="Contoh: K7M9P4" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="onPinInputChanged(this.value)" style="text-transform: uppercase; font-weight: 800; letter-spacing: 3px; font-size: 1.1rem; text-align: center;">
+            <div class="pin-status" id="pin-status"></div>
+          </div>
+
+          <div class="form-group">
+            <label id="join-name-label">Nama Panggilan (Nickname)</label>
+            <input type="text" id="join-name" placeholder="Masukkan nama panggilan anda" maxlength="80">
+          </div>
+
+          <!-- Medan Formal Tambahan -->
+          <div id="formal-assessment-fields" class="hidden">
+            <div class="form-group">
+              <label id="join-email-label">E-mel Rasmi (Pilihan)</label>
+              <input type="email" id="join-email" placeholder="nama@miti.gov.my">
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label id="join-division-label">Bahagian / Unit</label>
+                <input type="text" id="join-division" placeholder="Contoh: BTM / BKP">
+              </div>
+              <div class="form-group">
+                <label id="join-position-label">Jawatan / Gred</label>
+                <input type="text" id="join-position" placeholder="Contoh: Pegawai Tadbir M41">
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="joinSession()" id="btn-join">Sertai Sesi Sekarang</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         2. LOBI PESERTA
+         ========================================== -->
+    <section id="view-lobby" class="card narrow-card hidden center">
+      <div style="font-size: 3.75rem; margin-bottom: 10px;" id="my-avatar-display">🦊</div>
+      <h1 id="my-name-display" style="font-size: 1.6rem; font-weight: 800;">Peserta</h1>
+      <p style="color: var(--muted); margin: 6px 0 18px;" id="lobby-quiz-title">Menunggu pentadbir memulakan sesi...</p>
+      <div class="status-pill" id="lobby-count">0 / 60 Peserta Bersedia</div>
+      <ul class="rank-list" id="lobby-list" style="text-align: left; margin-top: 24px;"></ul>
+    </section>
+
+
+    <!-- ==========================================
+         2B. LAMAN UTAMA MOD INDIVIDU (MAIN KENDIRI)
+         ========================================== -->
+    <section id="view-individu" class="card narrow-card hidden">
+      <div class="center">
+        <span class="mod-tag">🎯 MOD INDIVIDU · MAIN KENDIRI</span>
+        <h1 id="ind-title" style="font-size: 1.5rem; font-weight: 800; margin: 6px 0 4px;">Sesi</h1>
+        <p id="ind-sub" style="color: var(--muted); font-size: 0.92rem; line-height: 1.5;"></p>
+        <div class="ind-me"><span id="ind-avatar" style="font-size: 2rem;">🦊</span><span id="ind-name">Peserta</span></div>
+      </div>
+
+      <div class="stats-grid" style="margin: 18px 0;">
+        <div class="stat-card"><div class="stat-icon">📝</div><div><div class="stat-val" id="ind-answered">0 / 0</div><div class="stat-lbl">Soalan Dijawab</div></div></div>
+        <div class="stat-card" id="ind-score-card"><div class="stat-icon">⭐</div><div><div class="stat-val" id="ind-score">0 pts</div><div class="stat-lbl">Markah Anda</div></div></div>
+        <div class="stat-card" id="ind-rank-card"><div class="stat-icon">🏆</div><div><div class="stat-val" id="ind-rank">-</div><div class="stat-lbl">Kedudukan Semasa</div></div></div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-ind-start" onclick="startIndividu()">▶ Mula Sekarang</button>
+      <div id="ind-done-msg" class="score-banner hidden" style="margin-bottom: 0;">
+        <h3>✅ Anda telah selesai menjawab semua soalan</h3>
+        <p style="margin-top: 6px; color: var(--muted); font-size: 0.9rem;">Keputusan rasmi & pemenang akan dipaparkan di sini apabila pentadbir menutup sesi.</p>
+      </div>
+
+      <div id="ind-rank-wrap" style="margin-top: 22px;">
+        <label>🏆 Kedudukan Langsung (10 Teratas)</label>
+        <ul class="rank-list" id="ind-rank-list"></ul>
+      </div>
+    </section>
+
+
+    <!-- ==========================================
+         2C. MAKLUMAT PEMENANG (MOD INDIVIDU)
+         ========================================== -->
+    <section id="view-details" class="card narrow-card hidden">
+      <div class="center" style="margin-bottom: 18px;">
+        <div style="font-size: 3rem;">🎉</div>
+        <h2 style="font-size: 1.45rem; font-weight: 800;">Tahniah, anda telah selesai!</h2>
+        <p style="color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin-top: 6px;">
+          Sesi ini dibuka lebih daripada sehari. Sila lengkapkan maklumat di bawah supaya penganjur boleh menghubungi anda jika anda antara pemenang.
+        </p>
+      </div>
+      <div class="form-group"><label>Nama Penuh *</label><input type="text" id="det-name" maxlength="80" placeholder="Nama penuh seperti rekod perkhidmatan"></div>
+      <div class="form-group"><label>E-mel *</label><input type="email" id="det-email" maxlength="100" placeholder="nama@miti.gov.my"></div>
+      <div class="grid-2">
+        <div class="form-group"><label>Bahagian / Unit</label><input type="text" id="det-division" maxlength="80" placeholder="Contoh: BTM"></div>
+        <div class="form-group"><label>Jawatan</label><input type="text" id="det-position" maxlength="80" placeholder="Contoh: Pegawai Tadbir"></div>
+      </div>
+      <button class="btn btn-primary" id="btn-save-details" onclick="saveDetails()">💾 Simpan & Lihat Kedudukan</button>
+      <p style="font-size: 0.78rem; color: var(--muted); margin-top: 10px; text-align: center;">Maklumat hanya boleh dilihat oleh pentadbir kuiz. Papan kedudukan awam hanya memaparkan nama panggilan anda.</p>
+    </section>
+
+    <!-- ==========================================
+         2D. PENILAIAN PENGETAHUAN (GAYA PEPERIKSAAN)
+         ========================================== -->
+    <section id="view-exam" class="hidden" style="width: 100%;">
+      <div class="card" style="max-width: 860px; margin: 0 auto;">
+        <div class="exam-head">
+          <div>
+            <span class="mod-tag" id="exam-phase">UJIAN PRA</span>
+            <h2 id="exam-title" style="font-size: 1.3rem; font-weight: 800; margin-top: 4px;">Ujian</h2>
+            <div id="exam-who" style="font-size: 0.8rem; color: var(--muted);"></div>
+          </div>
+          <div style="text-align: right;">
+            <div class="exam-timer hidden" id="exam-timer">⏱ 00:00</div>
+            <div id="exam-progress" style="font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-top: 6px;"></div>
+            <div id="exam-save-status" style="font-size: 0.75rem; color: var(--muted); margin-top: 2px;"></div>
+          </div>
+        </div>
+
+        <div class="exam-nav" id="exam-nav"></div>
+
+        <div class="exam-q">
+          <div id="exam-q-no" style="font-size: 0.82rem; font-weight: 800; color: var(--primary); margin-bottom: 6px;">Soalan 1</div>
+          <div id="exam-q-text" class="q-title" style="margin-bottom: 18px;"></div>
+          <div id="exam-options"></div>
+        </div>
+
+        <div class="exam-actions">
+          <button class="btn btn-outline" id="exam-prev" onclick="examGo(-1)">← Sebelum</button>
+          <button class="btn btn-outline" id="exam-next" onclick="examGo(1)">Seterusnya →</button>
+          <button class="btn btn-success" onclick="confirmSubmitExam()">✅ Semak & Hantar</button>
+        </div>
+        <p style="font-size: 0.78rem; color: var(--muted); margin-top: 12px;">Jawapan disimpan automatik. Anda boleh bertukar soalan dan menukar jawapan sebelum menekan Hantar.</p>
+      </div>
+    </section>
+
+    <section id="view-exam-result" class="card narrow-card hidden center">
+      <span class="mod-tag" id="exr-phase">UJIAN PRA</span>
+      <h2 id="exr-title" style="font-size: 1.35rem; font-weight: 800; margin: 6px 0;">Ujian</h2>
+      <p id="exr-note" style="color: var(--muted); font-size: 0.9rem;"></p>
+      <div class="score-banner" style="margin-top: 18px;">
+        <div style="font-size: 0.85rem; font-weight: 700; color: var(--muted);">Markah Anda</div>
+        <div id="exr-score" style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">0 / 0</div>
+        <div id="exr-percent" style="font-size: 1.2rem; font-weight: 800;">0%</div>
+        <div id="exr-compare" class="status-pill hidden" style="margin-top: 12px;"></div>
+      </div>
+      <div id="exr-review-wrap" class="hidden" style="text-align: left;">
+        <label>Semakan Jawapan</label>
+        <ul class="rank-list" id="exr-review"></ul>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         2E. PENILAIAN KURSUS (BORANG SKALA 1–5)
+         ========================================== -->
+    <section id="view-survey" class="hidden" style="width: 100%;">
+      <div class="card" style="max-width: 860px; margin: 0 auto;">
+        <span class="mod-tag">📋 PENILAIAN KURSUS / LATIHAN</span>
+        <h2 id="survey-title" style="font-size: 1.35rem; font-weight: 800; margin: 4px 0 8px;">Penilaian</h2>
+        <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 8px;">Pilih skala yang paling menggambarkan pendapat anda bagi setiap pernyataan.</p>
+        <div id="survey-legend" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;"></div>
+        <div id="survey-items"></div>
+        <div class="form-group" style="margin-top: 18px;">
+          <label>Ulasan / Cadangan Penambahbaikan (Pilihan)</label>
+          <textarea id="survey-comment" rows="3" maxlength="1000" placeholder="Tulis ulasan anda di sini..."></textarea>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <span id="survey-progress" class="status-pill">0 / 0 dijawab</span>
+          <button class="btn btn-primary" style="width: auto;" id="btn-survey-submit" onclick="submitSurvey()">📨 Hantar Penilaian</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-survey-done" class="card narrow-card hidden center">
+      <div style="font-size: 3.5rem;">🙏</div>
+      <h2 style="font-size: 1.45rem; font-weight: 800; margin: 8px 0;">Terima Kasih!</h2>
+      <p id="survey-done-note" style="color: var(--muted);">Maklum balas anda telah direkodkan.</p>
+    </section>
+
+    <!-- ==========================================
+         3. SOALAN / ITEM PENILAIAN AKTIF (PESERTA)
+         ========================================== -->
+    <section id="view-play" class="card narrow-card hidden">
+      <div class="timer-track"><div class="timer-fill" id="timer-bar"></div></div>
+      <div class="q-header">
+        <span id="play-q-num">Soalan 1</span>
+        <span id="play-timer">20.0s</span>
+      </div>
+      <div class="q-title" id="play-q-text">Memuatkan soalan...</div>
+
+      <div class="options-grid" id="play-mcq-box">
+        <button class="opt-card" onclick="sendAnswer('A')" id="opt-btn-A"><span class="opt-badge c-A">A</span><span id="opt-txt-A"></span></button>
+        <button class="opt-card" onclick="sendAnswer('B')" id="opt-btn-B"><span class="opt-badge c-B">B</span><span id="opt-txt-B"></span></button>
+        <button class="opt-card" onclick="sendAnswer('C')" id="opt-btn-C"><span class="opt-badge c-C">C</span><span id="opt-txt-C"></span></button>
+        <button class="opt-card" onclick="sendAnswer('D')" id="opt-btn-D"><span class="opt-badge c-D">D</span><span id="opt-txt-D"></span></button>
+      </div>
+
+      <div id="play-course-box" class="hidden">
+        <p style="font-size:0.88rem; color:var(--muted); text-align:center;">Pilih tahap penilaian anda (1 = Sangat Tidak Memuaskan, 5 = Sangat Cemerlang):</p>
+        <div class="rating-row">
+          <button class="rate-btn" onclick="submitCourseRating(1)">1<div style="font-size:0.7rem;">Lemah</div></button>
+          <button class="rate-btn" onclick="submitCourseRating(2)">2<div style="font-size:0.7rem;">Kurang</div></button>
+          <button class="rate-btn" onclick="submitCourseRating(3)">3<div style="font-size:0.7rem;">Sederhana</div></button>
+          <button class="rate-btn" onclick="submitCourseRating(4)">4<div style="font-size:0.7rem;">Baik</div></button>
+          <button class="rate-btn" onclick="submitCourseRating(5)">5<div style="font-size:0.7rem;">Cemerlang</div></button>
+        </div>
+        <div class="form-group">
+          <label>Ulasan / Cadangan Tambahan (Pilihan)</label>
+          <input type="text" id="course-open-comment" placeholder="Tulis ulasan ringkas sebelum menekan nombor di atas...">
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         4. MAKLUM BALAS JAWAPAN & BUFFER TOP 5 RANKING
+         ========================================== -->
+    <section id="view-feedback" class="card narrow-card hidden">
+      <div class="score-banner">
+        <div style="font-size: 3rem; margin-bottom: 8px;" id="fb-icon">⏳</div>
+        <h2 id="fb-heading" style="font-size: 1.45rem; font-weight: 800; margin-bottom: 6px;">Menyemak Jawapan...</h2>
+        <p style="color: var(--muted); font-size: 0.92rem; margin-bottom: 10px;" id="fb-sub">Sila tunggu sebentar</p>
+        <div style="font-size: 1.65rem; font-weight: 800; color: var(--primary);" id="fb-score"></div>
+        <div style="font-size: 0.9rem; font-weight: 700; color: var(--muted); margin-top: 4px;" id="fb-total-score"></div>
+        <div style="font-size: 0.92rem; font-weight: 800; color: var(--text); margin-top: 6px;" id="fb-rank"></div>
+      </div>
+      <div id="individu-next-wrap" class="hidden" style="margin-bottom: 20px;">
+        <button class="btn btn-primary" onclick="nextIndividuQuestion()" id="btn-individu-next">
+          ⏭ Soalan Seterusnya
+        </button>
+      </div>
+      <div id="buffer-ranking-box" class="hidden">
+        <div class="center">
+          <div class="buffer-badge" id="buffer-countdown-pill">⏳ Seterusnya dalam 5s</div>
+          <h3 style="margin-bottom: 4px;">📊 Taburan Jawapan</h3>
+        </div>
+        <div id="buffer-bars" style="margin-bottom: 22px;"></div>
+        <div class="center">
+          <h3 style="margin-bottom: 4px;">🏆 Kedudukan Top 5 Semasa</h3>
+          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">Bersedia untuk soalan berikutnya!</p>
+        </div>
+        <ul class="rank-list" id="buffer-top5-list"></ul>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         5. KEPUTUSAN AKHIR PESERTA (PODIUM + KAD PENCAPAIAN + E-KUPON)
+         ========================================== -->
+    <section id="view-end" class="card narrow-card hidden">
+      <div class="center">
+        <h1 style="font-size: 1.65rem; font-weight: 800;" id="end-main-heading">🏆 Keputusan Rasmi Sesi</h1>
+        <p style="color: var(--muted); margin-top: 4px;" id="end-sub-heading">Terima kasih atas penyertaan anda. Rekod anda telah disimpan.</p>
+      </div>
+
+      <div class="podium-wrapper" id="final-podium"></div>
+
+      <div id="my-personal-result-container" class="hidden"></div>
+
+      <div id="final-rest-wrapper" class="hidden">
+        <label style="margin-top: 16px;">Kedudukan Seterusnya (Tempat Ke-4 & Ke Atas)</label>
+        <ul class="rank-list" id="final-rest-list"></ul>
+      </div>
+    </section>
+
+  </main>
+
+<!-- ==========================================
+       PAPARAN SKRIN PENUH PROJEKTOR
+       ========================================== -->
+  <div id="fullscreen-lobby-overlay" class="fullscreen-lobby hidden">
+    <div class="fsl-topbar">
+      <div class="fsl-brand">
+        <span>⚡ KuizLive MITI</span>
+        <span style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 99px; font-size: 0.85rem;" id="fsl-quiz-title">Tajuk Sesi</span>
+        <span style="background: #fbbf24; color: #0f172a; padding: 4px 12px; border-radius: 99px; font-size: 0.82rem; font-weight: 800;" id="fsl-status-badge">LOBI</span>
+      </div>
+      <div style="display: flex; gap: 10px;" id="fsl-controls-wrap">
+        <button class="btn btn-success" onclick="startFromFullscreen()" id="fsl-btn-start" disabled>▶ Mula Sesi Sekarang</button>
+        <button class="btn btn-warning hidden fsl-admin-ctrl" onclick="fslControl('STOP')" id="fsl-btn-pause">⏸ Jeda</button>
+        <button class="btn btn-success hidden fsl-admin-ctrl" onclick="fslControl('RESUME')" id="fsl-btn-resume">▶ Sambung</button>
+        <button class="btn btn-primary hidden fsl-admin-ctrl" style="width: auto;" onclick="fslControl('NEXT')" id="fsl-btn-next" title="Kekunci: → atau Enter">⏭ Soalan Seterusnya</button>
+        <button class="fsl-close sound-toggle" onclick="toggleSound()">🔈 Klik untuk Bunyi</button>
+        <button class="fsl-close music-toggle" onclick="toggleMusic()" title="Muzik latar buka/tutup">🎵 Muzik</button>
+        <button class="fsl-close fs-toggle" onclick="toggleFullscreen()" title="Skrin penuh">⛶</button>
+        <button class="fsl-close" onclick="closeFullscreenLobby()" id="fsl-btn-close" title="Tutup paparan projektor">✕ Tutup</button>
+      </div>
+    </div>
+
+    <!-- Pintu mula projektor berasingan: satu klik = skrin penuh + bunyi -->
+    <div id="proj-start-gate" class="proj-gate hidden" onclick="startProjectorGate()">
+      <div class="proj-gate-card">
+        <div style="font-size: 4rem;">📽️</div>
+        <div style="font-size: 2rem; font-weight: 800; margin: 8px 0;">Paparan Projektor KuizLive</div>
+        <div style="opacity: 0.85; margin-bottom: 22px;">Klik di mana-mana untuk mula — skrin penuh, bunyi & muzik akan diaktifkan.</div>
+        <button class="btn btn-success" style="font-size: 1.2rem; padding: 16px 32px;">▶ Mula Paparan</button>
+      </div>
+    </div>
+    <div id="fs-tip" class="fs-tip hidden">Pelayar tidak membenarkan skrin penuh automatik. Tekan <strong>F11</strong> (Windows) atau <strong>Ctrl+Cmd+F</strong> (Mac).</div>
+
+    <!-- Fasa 1 Projektor: Lobi QR & Peserta -->
+    <div class="fsl-body" id="fsl-stage-lobby">
+      <div class="fsl-qr-card">
+        <div style="font-size: 0.9rem; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 1px;">Imbas untuk Sertai</div>
+        <img id="fsl-qr-large" class="fsl-qr-img" src="" alt="QR Kod Besar">
+        <div style="font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-top: 8px;">Atau masukkan PIN Sesi di laman utama:</div>
+        <div class="fsl-pin-big" id="fsl-pin-text">------</div>
+      </div>
+
+      <div class="fsl-players-panel">
+        <div class="fsl-players-header">
+          <div>
+            <h2 style="font-size: 1.55rem; font-weight: 800;" id="fsl-players-heading">🎉 Peserta Telah Mendaftar</h2>
+            <p style="font-size: 0.9rem; opacity: 0.85;" id="fsl-players-sub">Menunggu peserta menyertai sesi sebelum dimulakan...</p>
+          </div>
+          <div style="background: white; color: var(--primary); font-weight: 800; font-size: 1.15rem; padding: 8px 18px; border-radius: 99px;" id="fsl-player-counter">
+            0 / 60 Peserta
+          </div>
+        </div>
+
+        <div class="fsl-chips-grid" id="fsl-players-grid">
+          <div style="opacity: 0.8; font-size: 1rem;">Belum ada peserta mendaftar. Sila imbas Kod QR di sebelah kiri...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fasa 2 Projektor: Paparan Soalan + Masa Tamat + Jawapan Betul + Top 5 & Analisis -->
+    <div class="fsl-live-stage fsl-fill hidden" id="fsl-stage-question">
+
+      <!-- Halaman 1: Soalan berjalan -->
+      <div class="proj-page" id="proj-page-q">
+        <div class="timer-track" style="height: 1.2vh; min-height: 8px; margin-bottom: 1.6vh;">
+          <div class="timer-fill" id="proj-timer-bar"></div>
+        </div>
+        <div class="proj-page-head">
+          <span class="proj-meta" id="proj-q-meta">Soalan 1</span>
+          <span class="proj-timer-pill" id="proj-q-timer-text">20.0s</span>
+        </div>
+        <h2 class="proj-q-title" id="proj-q-text">Soalan...</h2>
+        <div class="proj-opts" id="proj-mcq-grid">
+          <div class="proj-opt-box" id="proj-box-A"><span class="opt-badge c-A">A</span><span id="proj-opt-A"></span><span id="proj-check-A" class="hidden">✅</span></div>
+          <div class="proj-opt-box" id="proj-box-B"><span class="opt-badge c-B">B</span><span id="proj-opt-B"></span><span id="proj-check-B" class="hidden">✅</span></div>
+          <div class="proj-opt-box" id="proj-box-C"><span class="opt-badge c-C">C</span><span id="proj-opt-C"></span><span id="proj-check-C" class="hidden">✅</span></div>
+          <div class="proj-opt-box" id="proj-box-D"><span class="opt-badge c-D">D</span><span id="proj-opt-D"></span><span id="proj-check-D" class="hidden">✅</span></div>
+        </div>
+      </div>
+
+      <!-- Halaman 2: Masa Tamat -->
+      <div class="proj-page timeup-splash hidden" id="proj-timeup-splash">
+        <div class="splash-rings"><span></span><span></span><span></span></div>
+        <div class="splash-clock">⏰</div>
+        <div class="splash-title">MASA TAMAT!</div>
+        <div class="splash-sub">Semua jawapan telah dikunci</div>
+      </div>
+
+      <!-- Halaman 3: Graf jumlah jawapan + jawapan betul (dipaparkan SEKALI sahaja) -->
+      <div class="proj-page hidden" id="proj-chart-board">
+        <div class="proj-page-head">
+          <span class="proj-meta" id="proj-chart-meta">Soalan 1</span>
+          <span class="proj-timer-pill">📊 Jumlah Jawapan</span>
+        </div>
+        <div class="proj-chart-q" id="proj-chart-q"></div>
+        <div class="proj-bars-fill" id="proj-bars"></div>
+      </div>
+
+      <!-- Halaman 4: Kedudukan Top 5 + analisis ringkas -->
+      <div class="proj-page hidden" id="proj-post-q-board">
+        <div class="proj-page-head">
+          <span class="proj-rank-title">🏆 Kedudukan 5 Teratas</span>
+          <span class="proj-timer-pill" id="proj-next-hint">Bersedia</span>
+        </div>
+        <ul class="rank-list proj-top5" id="proj-top5-list"></ul>
+        <div class="proj-analysis-box"><div id="proj-analysis-content"></div></div>
+      </div>
+
+      <!-- (elemen lama, disimpan tersembunyi untuk keserasian) -->
+      <div class="hidden"><div id="proj-timeup-banner"></div><div id="proj-correct-label"></div></div>
+    </div>
+
+    <!-- Keputusan akhir: Podium + senarai (muat satu skrin) -->
+    <div class="fsl-live-stage fsl-fill hidden" id="fsl-stage-end">
+      <div class="proj-page-head" style="justify-content: center; flex-direction: column; gap: 0.4vh;">
+        <span class="proj-rank-title">🏆 Keputusan Rasmi & Podium Juara</span>
+        <span style="color: var(--muted); font-size: clamp(0.85rem, 2vh, 1.2rem);">Tahniah kepada semua pemenang dan peserta!</span>
+      </div>
+      <div class="podium-wrapper proj-podium" id="proj-final-podium"></div>
+      <div class="proj-end-list-head">
+        <span style="font-weight: 800;">📋 Kedudukan Seterusnya</span>
+        <span class="status-pill" id="proj-total-participants-pill">0 Peserta</span>
+      </div>
+      <ul class="rank-list proj-end-list" id="proj-all-participants-list"></ul>
+      <div id="proj-more-note" style="text-align: center; font-size: clamp(0.8rem, 1.8vh, 1rem); color: var(--muted);"></div>
+    </div>
+  </div>
+
+  <!-- MODAL UNIVERSAL -->
+  <div id="app-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-icon" id="modal-icon">ℹ️</div>
+      <div class="modal-title" id="modal-title">Makluman</div>
+      <div class="modal-msg" id="modal-msg">Mesej</div>
+      <div id="modal-extra-fields" class="modal-input hidden"></div>
+      <div id="modal-actions" class="modal-actions">
+        <button class="btn btn-primary" onclick="closeModal()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDIKATOR LOADING GLOBAL -->
+  <div id="app-loader" class="loading-overlay hidden">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div id="app-loader-text" style="font-weight: 700; font-size: 0.95rem; color: var(--text);">Memuatkan...</div>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+<script>
+  var AVATARS = ['🦊', '🐼', '🦁', '🐯', '🐸', '🐨', '🦄', '🐙', '🦉', '🐧', '🚀', '⚡'];
+  var selectedAvatar = AVATARS[0];
+
+  var INITIAL_PIN_FROM_URL = KL_URL_PARAM('pin');
+  var PROJECTOR_PIN_FROM_URL = KL_URL_PARAM('projector');
+  var PARTICIPANT_URL = KL_PATHS.participant;
+  var ADMIN_URL = KL_PATHS.admin;
+
+  var projectorPin = '';
+  var latestSessionState = null;
+  var detectedSessionMode = 'KUIZ_LIVE';
+  var verifiedPin = '';
+  var pinCheckTimer = null;
+  var pinCheckSeq = 0;
+
+  var player = { id: '', email: '', name: '', division: '', position: '', avatar: '', quizPin: '', quizTitle: '', moduleType: 'KUIZ_LIVE', controlMode: 'MANUAL', answered: 0, total: 0 };
+
+  // --- Mod Kumpulan (Kahoot) ---
+  var currentQIndex = 0;
+  var answeredQ = 0;
+  var questionStartTime = 0;
+  var questionDurationMs = 20000;
+  var timerLoop = null;
+  var bufferLoop = null;
+  var lastGroupStatus = '';
+  var phoneTicker = makeTicker(5000);   // telefon: detik hanya 5 saat terakhir
+  var groupWaitingFor = 0;   // soalan yang sudah dijawab, menunggu masa tamat
+  var groupResultFor = 0;    // soalan yang keputusannya sudah dipaparkan
+  var groupFetchingFor = 0;
+  var endSoundPlayed = false;
+
+  // --- Mod Individu ---
+  var ind = { qIndex: 0, total: 0, endAt: 0, totalMs: 20000, timer: null, inQuestion: false, submitting: false, loading: false, moduleType: 'KUIZ_LIVE', lastAnswer: '', lastComment: '' };
+
+  function storageGet(key) {
+    try { return JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function storageSet(key, val) {
+    try { window.localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('nav-admin-btn').href = ADMIN_URL;
+    renderAvatarSelector();
+
+    // Paparan projektor berasingan (?projector=PIN) — tidak perlu log masuk
+    if (PROJECTOR_PIN_FROM_URL && PROJECTOR_PIN_FROM_URL.length === 6) {
+      isStandaloneProjector = true;
+      projectorPin = PROJECTOR_PIN_FROM_URL;
+      document.getElementById('main-topbar').classList.add('hidden');
+      document.getElementById('fsl-btn-start').classList.add('hidden');
+      document.getElementById('fsl-btn-close').classList.add('hidden');
+      document.getElementById('fsl-pin-text').textContent = projectorPin;
+      document.getElementById('fsl-qr-large').src = getQrImageUrl(projectorPin, 300);
+      document.getElementById('fullscreen-lobby-overlay').classList.remove('hidden');
+      document.getElementById('proj-start-gate').classList.remove('hidden');
+      pollState();
+      return;
+    }
+
+    showView('view-landing');
+    if (INITIAL_PIN_FROM_URL) {
+      var pinInput = document.getElementById('join-pin');
+      pinInput.value = INITIAL_PIN_FROM_URL;
+      onPinInputChanged(INITIAL_PIN_FROM_URL);
+    }
+  });
+
+  function startProjectorGate() {
+    SFX.unlock();
+    enterFullscreen();
+    document.getElementById('proj-start-gate').classList.add('hidden');
+    setTimeout(function() { updateSoundButtons(); updateProjectorMusic(); }, 200);
+  }
+
+  function fslControl() {}
+
+  function showView(id) {
+    var views = ['view-landing', 'view-lobby', 'view-individu', 'view-details', 'view-play', 'view-feedback', 'view-end', 'view-exam', 'view-exam-result', 'view-survey', 'view-survey-done'];
+    for (var i = 0; i < views.length; i++) {
+      document.getElementById(views[i]).classList.add('hidden');
+    }
+    document.getElementById(id).classList.remove('hidden');
+    document.getElementById('nav-admin-btn').classList.toggle('hidden', !!player.id || exam.active);
+  }
+
+  function returnToLanding() {
+    if (player.id || exam.active) return;
+    showView('view-landing');
+  }
+
+  // ==========================================
+  // SEMAKAN PIN (taip manual / imbas QR — logik yang sama)
+  // ==========================================
+  function onPinInputChanged(val) {
+    var input = document.getElementById('join-pin');
+    var clean = (val || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (input.value !== clean) input.value = clean;
+
+    clearTimeout(pinCheckTimer);
+    verifiedPin = '';
+    pinCheckSeq++;
+    if (clean.length === 6) {
+      setPinStatus('checking', '🔎 Menyemak PIN...');
+      pinCheckTimer = setTimeout(function() { verifyAndAdaptJoinForm(clean); }, 300);
+    } else {
+      resetJoinFormToDefault();
+      setPinStatus('', clean.length ? ('Masukkan ' + (6 - clean.length) + ' aksara lagi') : '');
+    }
+  }
+
+  function setPinStatus(kind, text) {
+    var el = document.getElementById('pin-status');
+    el.className = 'pin-status' + (kind ? (' ' + kind) : '');
+    el.textContent = text || '';
+  }
+
+  function verifyAndAdaptJoinForm(pin) {
+    var seq = ++pinCheckSeq;
+    google.script.run
+      .withSuccessHandler(function(info) {
+        if (seq !== pinCheckSeq) return;
+        if (!info || !info.found) {
+          resetJoinFormToDefault();
+          setPinStatus('error', '❌ PIN "' + pin + '" tidak dijumpai. Semak semula PIN pada skrin (berhati-hati: S/5, B/8, Z/2, O/0).');
+          return;
+        }
+
+        verifiedPin = info.pin;
+        if (info.pin !== pin) document.getElementById('join-pin').value = info.pin;
+        detectedSessionMode = info.moduleType;
+
+        var isInd = (info.controlMode === 'INDIVIDU');
+        var isAssessment = (info.moduleType === 'PENILAIAN_PENGETAHUAN' || info.moduleType === 'PENILAIAN_KURSUS');
+        var modLabel = (info.moduleType === 'PENILAIAN_KURSUS') ? '📋 PENILAIAN KURSUS / LATIHAN'
+          : (info.moduleType === 'PENILAIAN_PENGETAHUAN') ? '📝 PENILAIAN PENGETAHUAN' : '🎮 KUIZ LIVE INTERAKTIF';
+        document.getElementById('detected-mod-label').textContent = modLabel + (isInd ? ' · MOD INDIVIDU' : '');
+        document.getElementById('detected-ses-title').textContent = info.title +
+          (info.status === 'TAMAT' ? ' (Sesi telah tamat)' : (isInd && info.status === 'LOBI' ? ' (Belum dibuka)' : ''));
+        document.getElementById('detected-session-banner').classList.remove('hidden');
+
+        document.getElementById('avatar-group').classList.toggle('hidden', isAssessment);
+        if (info.moduleType === 'PENILAIAN_PENGETAHUAN') {
+          document.getElementById('participate-sub').textContent = 'Ujian ' + (info.phase || 'PRA') + ' — isi maklumat anda. E-mel digunakan untuk memadankan keputusan Pra & Pasca.';
+          document.getElementById('join-name-label').textContent = 'Nama Penuh *';
+          document.getElementById('join-name').placeholder = 'Nama penuh seperti rekod perkhidmatan';
+          document.getElementById('join-email-label').textContent = 'E-mel *';
+          document.getElementById('join-division-label').textContent = 'Bahagian / Unit';
+          document.getElementById('join-position-label').textContent = 'Jawatan / Gred';
+          document.getElementById('formal-assessment-fields').classList.remove('hidden');
+          document.getElementById('detected-mod-label').textContent = '📝 PENILAIAN PENGETAHUAN · UJIAN ' + (info.phase || 'PRA') +
+            (info.timeLimitMin ? (' · ' + info.timeLimitMin + ' MINIT') : ' · TANPA HAD MASA');
+        } else if (info.moduleType === 'PENILAIAN_KURSUS') {
+          document.getElementById('participate-sub').textContent = 'Borang kepuasan kursus. Maklumat diri adalah pilihan — anda boleh menjawab tanpa nama.';
+          document.getElementById('join-name-label').textContent = 'Nama (Pilihan)';
+          document.getElementById('join-name').placeholder = 'Boleh dibiarkan kosong';
+          document.getElementById('join-email-label').textContent = 'E-mel (Pilihan)';
+          document.getElementById('join-division-label').textContent = 'Bahagian / Unit (Pilihan)';
+          document.getElementById('join-position-label').textContent = 'Jawatan / Gred (Pilihan)';
+          document.getElementById('formal-assessment-fields').classList.remove('hidden');
+        } else {
+          document.getElementById('participate-sub').textContent = isInd
+            ? 'Mod individu: daftar, kemudian mula menjawab bila-bila masa anda bersedia.'
+            : 'Masukkan nama panggilan anda dan terus masuk ke lobi!';
+          document.getElementById('join-name-label').textContent = 'Nama Panggilan (Nickname)';
+          document.getElementById('join-name').placeholder = 'Masukkan nama panggilan anda';
+          document.getElementById('formal-assessment-fields').classList.add('hidden');
+        }
+
+        var saved = isAssessment ? storageGet('kuizlive_details') : storageGet('kuizlive_p_' + info.pin);
+        if (saved && saved.name && !document.getElementById('join-name').value) {
+          document.getElementById('join-name').value = saved.name;
+        }
+        if (isAssessment && saved) {
+          if (saved.email && !document.getElementById('join-email').value) document.getElementById('join-email').value = saved.email;
+          if (saved.division && !document.getElementById('join-division').value) document.getElementById('join-division').value = saved.division;
+          if (saved.position && !document.getElementById('join-position').value) document.getElementById('join-position').value = saved.position;
+        }
+        document.getElementById('btn-join').textContent = joinButtonText();
+        setPinStatus('ok', info.corrected ? ('✅ PIN dibetulkan kepada ' + info.pin) : '✅ Sesi dijumpai');
+      })
+      .withFailureHandler(function(err) {
+        if (seq !== pinCheckSeq) return;
+        setPinStatus('error', '⚠️ Tidak dapat menyemak PIN: ' + ((err && err.message) ? err.message : err));
+      })
+      .checkPinCategory(pin);
+  }
+
+  // ==========================================
+  // SERTAI SESI
+  // ==========================================
+  function joinSession() {
+    var typedPin = document.getElementById('join-pin').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (typedPin.length === 6 && !verifiedPin) {
+      return showModal({ icon: '⏳', title: 'Menyemak PIN', message: 'PIN sedang disemak atau tidak dijumpai. Sila tunggu tanda ✅ di bawah kotak PIN.' });
+    }
+    if (verifiedPin && detectedSessionMode === 'PENILAIAN_PENGETAHUAN') return startExam(verifiedPin, collectJoinDetails());
+    if (verifiedPin && detectedSessionMode === 'PENILAIAN_KURSUS') return openSurvey(verifiedPin, collectJoinDetails());
+
+    var pin = (verifiedPin || typedPin);
+    var name = document.getElementById('join-name').value.trim();
+    var isAssessment = (detectedSessionMode === 'PENILAIAN_PENGETAHUAN' || detectedSessionMode === 'PENILAIAN_KURSUS');
+    var division = isAssessment ? document.getElementById('join-division').value.trim() : '-';
+    var position = isAssessment ? document.getElementById('join-position').value.trim() : '-';
+    var email = isAssessment ? document.getElementById('join-email').value.trim() : '';
+
+    if (pin.length !== 6 || !name) {
+      return showModal({ icon: '⚠️', title: 'Maklumat Tidak Lengkap', message: 'Sila masukkan 6 aksara PIN Sesi dan nama anda.' });
+    }
+    if (isAssessment && (!division || !position)) {
+      return showModal({ icon: '⚠️', title: 'Butiran Rasmi Diperlukan', message: 'Sila isi Nama Penuh Rasmi, Bahagian/Unit, dan Jawatan/Gred untuk sesi penilaian ini.' });
+    }
+
+    var saved = storageGet('kuizlive_p_' + pin);
+    var btn = document.getElementById('btn-join');
+    btn.disabled = true;
+    btn.textContent = 'Mendaftar Penyertaan...';
+
+    var restore = function() {
+      btn.disabled = false;
+      btn.textContent = joinButtonText();
+    };
+
+    var attemptJoin = function(n) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && !res.success && res.busy && n < 4) {
+            btn.textContent = 'Ramai sedang mendaftar — mencuba semula...';
+            return setTimeout(function() { attemptJoin(n + 1); }, 800 + Math.random() * 1500);
+          }
+          restore();
+          if (!res || !res.success) {
+            return showModal({ icon: '❌', title: 'Gagal Menyertai Sesi', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+          }
+          onJoined(res, division, position);
+        })
+        .withFailureHandler(function(err) {
+          if (n < 4) {
+            btn.textContent = 'Menyambung semula...';
+            return setTimeout(function() { attemptJoin(n + 1); }, 800 + Math.random() * 1500);
+          }
+          restore();
+          showModal({ icon: '❌', title: 'Ralat Sambungan', message: (err && err.message) ? err.message : String(err) });
+        })
+        .joinAgencySession(pin, name, division, position, selectedAvatar, email, (saved && saved.id) ? saved.id : '');
+    };
+    attemptJoin(1);
+  }
+
+  function onJoined(res, division, position) {
+    player = {
+      id: res.playerId,
+      email: res.email,
+      name: res.name,
+      division: division,
+      position: position,
+      avatar: selectedAvatar,
+      quizPin: res.quizPin,
+      quizTitle: res.quizTitle,
+      moduleType: res.moduleType,
+      controlMode: res.controlMode,
+      answered: res.answeredCount || 0,
+      total: res.totalQuestions || 0,
+      hasDetails: !!res.hasDetails
+    };
+    storageSet('kuizlive_p_' + res.quizPin, { id: res.playerId, name: res.name });
+    SFX.join();
+
+    document.getElementById('my-avatar-display').textContent = player.avatar;
+    document.getElementById('my-name-display').textContent = player.name;
+    document.getElementById('lobby-quiz-title').textContent = res.quizTitle + ' (PIN: ' + res.quizPin + ')';
+
+    if (res.controlMode === 'INDIVIDU') {
+      showIndividuHome(null);
+    } else {
+      answeredQ = player.answered;
+      currentQIndex = 0;
+      lastGroupStatus = '';
+      showView('view-lobby');
+    }
+    pollState();
+  }
+
+  // Tinjauan berkala dengan sedikit variasi masa supaya permintaan peserta tidak bertembung
+  (function schedulePoll() {
+    setTimeout(function() {
+      if (player.id || isStandaloneProjector) pollState();
+      schedulePoll();
+    }, 2000 + Math.random() * 700);
+  })();
+
+  function pollState() {
+    var targetPin = isStandaloneProjector ? projectorPin : player.quizPin;
+    if (!targetPin) return;
+
+    google.script.run.withSuccessHandler(function(state) {
+      if (!state) return;
+      latestLeaderboard = state.leaderboard || [];
+      if (isStandaloneProjector) {
+        renderProjectorView(state);
+        return;
+      }
+      latestSessionState = state;
+      player.quizTitle = state.quiz.title;
+      player.moduleType = state.quiz.moduleType;
+      player.controlMode = state.quiz.controlMode;
+      player.total = state.totalQuestions;
+
+      if (state.quiz.controlMode === 'INDIVIDU') {
+        renderIndividuStatus(state);
+      } else {
+        renderPlayerGroup(state);
+      }
+    }).getSessionState(targetPin);
+  }
+
+  function findMe(lb) {
+    lb = lb || [];
+    for (var i = 0; i < lb.length; i++) {
+      if (lb[i].id === player.id) return { rec: lb[i], rank: i + 1 };
+    }
+    return null;
+  }
+
+  // ==========================================
+  // PAPARAN SOALAN (dikongsi kedua-dua mod)
+  // ==========================================
+  function renderQuestionUI(q, idx, total, mod) {
+    document.getElementById('buffer-ranking-box').classList.add('hidden');
+    document.getElementById('individu-next-wrap').classList.add('hidden');
+    document.getElementById('play-q-num').textContent = 'Soalan ' + idx + ' / ' + total;
+    document.getElementById('play-q-text').textContent = q.text;
+
+    if (mod === 'PENILAIAN_KURSUS') {
+      document.getElementById('play-mcq-box').classList.add('hidden');
+      document.getElementById('play-course-box').classList.remove('hidden');
+      document.getElementById('course-open-comment').value = '';
+      setRatingButtonsDisabled(false);
+    } else {
+      document.getElementById('play-course-box').classList.add('hidden');
+      document.getElementById('play-mcq-box').classList.remove('hidden');
+      var opts = ['A', 'B', 'C', 'D'];
+      for (var i = 0; i < opts.length; i++) {
+        var opt = opts[i];
+        var txt = q.options[opt];
+        document.getElementById('opt-txt-' + opt).textContent = (txt === undefined || txt === null) ? '' : txt;
+        document.getElementById('opt-btn-' + opt).disabled = false;
+        document.getElementById('opt-btn-' + opt).classList.toggle('hidden', txt === '' || txt === undefined || txt === null);
+      }
+    }
+  }
+
+  function updateTimerUI(remaining, total) {
+    document.getElementById('play-timer').textContent = (remaining / 1000).toFixed(1) + 's';
+    document.getElementById('timer-bar').style.width = Math.max(0, Math.min(100, (remaining / total) * 100)) + '%';
+  }
+
+  function setOptionsDisabled(disabled) {
+    var opts = ['A', 'B', 'C', 'D'];
+    for (var i = 0; i < opts.length; i++) {
+      document.getElementById('opt-btn-' + opts[i]).disabled = disabled;
+    }
+    setRatingButtonsDisabled(disabled);
+  }
+
+  function setRatingButtonsDisabled(disabled) {
+    var btns = document.querySelectorAll('.rate-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = disabled;
+  }
+
+  function sendAnswer(choice) {
+    if (player.controlMode === 'INDIVIDU') return submitIndividu(choice, '');
+    sendGroupAnswer(choice, '');
+  }
+
+  function submitCourseRating(ratingVal) {
+    var comment = document.getElementById('course-open-comment').value.trim();
+    if (player.controlMode === 'INDIVIDU') return submitIndividu(String(ratingVal), comment);
+    sendGroupAnswer(String(ratingVal), comment);
+  }
+
+  // ==========================================
+  // MOD KUMPULAN (KAHOOT) — dikawal pentadbir
+  // ==========================================
+  function renderPlayerGroup(state) {
+    var qz = state.quiz;
+    var me = findMe(state.leaderboard);
+
+    if (qz.status === 'LOBI') {
+      clearInterval(timerLoop);
+      clearInterval(bufferLoop);
+      endSoundPlayed = false;
+      showView('view-lobby');
+      document.getElementById('lobby-count').textContent = state.leaderboard.length + ' / ' + qz.maxPlayers + ' Peserta Bersedia';
+      renderRankingList('lobby-list', state.leaderboard, false, 0, player.id);
+      currentQIndex = 0;
+      answeredQ = 0;
+      lastGroupStatus = 'LOBI';
+      return;
+    }
+
+    if (qz.status === 'JEDA') {
+      clearInterval(timerLoop);
+      showFeedbackUI('⏸️', 'Sesi Dihentikan Seketika (Pause)', 'Pentadbir sedang menjeda sesi ini. Sila tunggu sebentar...', null, null);
+      lastGroupStatus = 'JEDA';
+      return;
+    }
+
+    if (qz.status === 'AKTIF' && state.question) {
+      // "Ulang Semula": indeks soalan berundur — ambil kiraan jawapan sebenar daripada pelayan
+      if (qz.currentQIndex < currentQIndex) answeredQ = me ? me.rec.answered : 0;
+      var resumed = (lastGroupStatus === 'JEDA');
+      if (qz.currentQIndex !== currentQIndex || resumed) {
+        currentQIndex = qz.currentQIndex;
+        startQuestion(state);
+      }
+      if (state.question.correct && groupResultFor !== currentQIndex && answeredQ >= currentQIndex) fetchGroupResult(currentQIndex);
+      if (answeredQ < currentQIndex) {
+        showView('view-play');
+      } else if (!document.getElementById('buffer-ranking-box').classList.contains('hidden')) {
+        renderAnswerBars(document.getElementById('buffer-bars'), state.question, true);
+        renderRankingList('buffer-top5-list', state.leaderboard.slice(0, 5), true);
+      } else if (document.getElementById('view-feedback').classList.contains('hidden')) {
+        showFeedbackUI('✅', 'Jawapan Telah Dihantar', 'Menunggu masa tamat dan soalan seterusnya...', null, null);
+      }
+      lastGroupStatus = 'AKTIF';
+      return;
+    }
+
+    if (qz.status === 'TAMAT') {
+      clearInterval(timerLoop);
+      clearInterval(bufferLoop);
+      showView('view-end');
+      renderFinalPodiumAndList(state.leaderboard, qz, state.totalQuestions);
+      lastGroupStatus = 'TAMAT';
+    }
+  }
+
+  function startQuestion(state) {
+    clearInterval(timerLoop);
+    clearInterval(bufferLoop);
+
+    var q = state.question;
+    var qz = state.quiz;
+    renderQuestionUI(q, qz.currentQIndex, state.totalQuestions, qz.moduleType);
+
+    // Timer diselaraskan dengan masa mula di pelayan (bukan masa peserta menerima soalan)
+    questionDurationMs = q.time * 1000;
+    var serverElapsed = Math.max(0, (state.serverNow || Date.now()) - qz.qStartTime);
+    questionStartTime = Date.now() - serverElapsed;
+
+    phoneTicker = makeTicker(5000);
+    if (answeredQ >= currentQIndex) {
+      setOptionsDisabled(true);
+      if (groupResultFor !== currentQIndex) showFeedbackUI('📨', 'Jawapan Telah Dihantar', 'Keputusan akan dipaparkan bila masa tamat...', null, null);
+    } else if (lastGroupStatus !== 'JEDA' && questionDurationMs - serverElapsed > 1500) {
+      SFX.question();
+    }
+
+    var tick = function() {
+      var remaining = Math.max(0, questionDurationMs - (Date.now() - questionStartTime));
+      updateTimerUI(remaining, questionDurationMs);
+      phoneTicker(remaining);
+      if (groupWaitingFor === currentQIndex && groupResultFor !== currentQIndex && remaining > 0) {
+        document.getElementById('fb-sub').textContent = 'Keputusan betul/salah & markah dalam ' + Math.ceil(remaining / 1000) + ' saat...';
+      }
+      if (remaining <= 0) {
+        clearInterval(timerLoop);
+        SFX.timeUp();
+        if (answeredQ < currentQIndex) {
+          answeredQ = currentQIndex;
+          showFeedbackUI('⏰', 'Masa Tamat!', 'Menyemak jawapan betul...', null, null);
+        } else if (groupResultFor !== currentQIndex) {
+          showFeedbackUI('⏰', 'Masa Tamat!', 'Menyemak jawapan anda...', null, null);
+        }
+        fetchGroupResult(currentQIndex);
+        if (qz.moduleType !== 'PENILAIAN_KURSUS') triggerBufferTop5(qz);
+      }
+    };
+    timerLoop = setInterval(tick, 100);
+    tick();
+  }
+
+  function sendGroupAnswer(answer, comment) {
+    if (answeredQ >= currentQIndex) return;
+    answeredQ = currentQIndex;
+    groupWaitingFor = currentQIndex;
+    SFX.click();
+    setOptionsDisabled(true);
+    showFeedbackUI('📨', 'Menghantar Jawapan...', 'Sila tunggu sebentar', null, null);
+    submitGroupAnswerWithRetry(currentQIndex, answer, comment, 1);
+  }
+
+  // Hantar jawapan; jika gagal (rangkaian / pelayan sibuk), cuba semula secara automatik
+  function submitGroupAnswerWithRetry(qi, answer, comment, attempt) {
+    var retry = function(reason) {
+      if (currentQIndex !== qi || groupResultFor === qi) return;
+      var remaining = questionDurationMs - (Date.now() - questionStartTime);
+      if (attempt < 6 && remaining > -1000) {
+        document.getElementById('fb-sub').textContent = 'Menghantar semula jawapan... (cubaan ' + (attempt + 1) + ')';
+        setTimeout(function() { submitGroupAnswerWithRetry(qi, answer, comment, attempt + 1); }, 300 + Math.random() * 700 * attempt);
+        return;
+      }
+      groupWaitingFor = 0;
+      if (remaining > 0) {
+        // Benarkan peserta tekan semula jawapan
+        answeredQ = qi - 1;
+        setOptionsDisabled(false);
+        showView('view-play');
+        showModal({ icon: '📶', title: 'Jawapan Belum Dihantar', message: 'Sambungan tidak stabil (' + reason + '). Sila tekan jawapan anda sekali lagi.' });
+      } else {
+        showFeedbackUI('⚠️', 'Jawapan Tidak Sempat Dihantar', 'Sambungan internet tidak stabil semasa masa menjawab.', null, null);
+      }
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res || !res.success) return retry((res && res.message) || 'ralat pelayan');
+        if (currentQIndex !== qi || groupResultFor === qi) return;
+        if (res.late) {
+          showFeedbackUI('⏰', 'Masa Tamat', 'Jawapan diterima selepas masa tamat dan tidak dikira.', null, null);
+        } else {
+          showFeedbackUI('📨', 'Jawapan Dihantar!', 'Keputusan betul/salah & markah akan dipaparkan bila masa tamat...', null, null);
+        }
+      })
+      .withFailureHandler(function(err) { retry((err && err.message) || 'tiada sambungan'); })
+      .submitParticipantResponse(player.quizPin, player.id, qi, answer, 0, 0, comment);
+  }
+
+  // Keputusan soalan (mod Kumpulan) hanya diambil selepas masa tamat — serentak untuk semua peserta
+  function fetchGroupResult(qi, tries) {
+    tries = tries || 0;
+    if (groupResultFor === qi || (groupFetchingFor === qi && tries === 0)) return;
+    groupFetchingFor = qi;
+    if (tries === 0) {
+      // Jeda rawak kecil supaya semua telefon tidak menghantar permintaan pada saat yang sama
+      return setTimeout(function() { fetchGroupResult(qi, 1); }, 1700 + Math.random() * 1500);
+    }
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (currentQIndex !== qi || groupResultFor === qi) return;
+        if (!r || !r.success || r.pending) {
+          if (tries < 15) return setTimeout(function() { fetchGroupResult(qi, tries + 1); }, ((r && r.waitMs) ? r.waitMs : 800) + Math.random() * 500);
+          groupFetchingFor = 0;
+          return;
+        }
+        groupResultFor = qi;
+        groupWaitingFor = 0;
+        var ans = 'Jawapan betul: ' + r.correctAnswer + ' = ' + r.correctText;
+        if (r.answered && r.isCorrect) {
+          SFX.correct();
+          showFeedbackUI('🎉', 'Jawapan Tepat!', ans, r.points, r.totalScore);
+        } else if (r.answered) {
+          SFX.wrong();
+          showFeedbackUI('❌', r.late ? 'Jawapan Lewat' : 'Jawapan Kurang Tepat', 'Jawapan anda: ' + r.answer + ' · ' + ans, 0, r.totalScore);
+        } else {
+          SFX.wrong();
+          showFeedbackUI('⏰', 'Masa Tamat!', 'Anda tidak menjawab. ' + ans, 0, r.totalScore);
+        }
+        if (r.rank) document.getElementById('fb-rank').textContent = '🏆 Kedudukan semasa: #' + r.rank + ' daripada ' + r.totalPlayers + ' peserta';
+      })
+      .withFailureHandler(function() {
+        if (tries < 15) setTimeout(function() { fetchGroupResult(qi, tries + 1); }, 1000 + Math.random() * 1000);
+        else groupFetchingFor = 0;
+      })
+      .getMyResult(player.quizPin, player.id, qi);
+  }
+
+  // ==========================================
+  // MOD INDIVIDU — peserta main kendiri, bila-bila masa sehingga sesi ditutup
+  // ==========================================
+  function renderIndividuStatus(state) {
+    var qz = state.quiz;
+    if (qz.status === 'TAMAT') {
+      stopIndividuTimer();
+      ind.inQuestion = false;
+      showView('view-end');
+      renderFinalPodiumAndList(state.leaderboard, qz, state.totalQuestions);
+      return;
+    }
+    // Jangan ganggu peserta yang sedang menjawab atau sedang melihat keputusan soalan
+    if (ind.inQuestion || ind.submitting || ind.loading) return;
+    if (!document.getElementById('view-feedback').classList.contains('hidden')) return;
+    if (!document.getElementById('view-details').classList.contains('hidden')) return;
+    showIndividuHome(state);
+  }
+
+  function showIndividuHome(state) {
+    state = state || latestSessionState;
+    var qz = state ? state.quiz : null;
+    var lb = state ? (state.leaderboard || []) : [];
+    var total = state ? state.totalQuestions : player.total;
+    var status = qz ? qz.status : 'AKTIF';
+    var mod = qz ? qz.moduleType : player.moduleType;
+    var isCourse = (mod === 'PENILAIAN_KURSUS');
+    var me = findMe(lb);
+    if (me) {
+      player.answered = me.rec.answered;
+      if (me.rec.hasDetails) player.hasDetails = true;
+    }
+    var answered = player.answered || 0;
+
+    document.getElementById('ind-title').textContent = player.quizTitle || (qz ? qz.title : '');
+    document.getElementById('ind-avatar').textContent = player.avatar;
+    document.getElementById('ind-name').textContent = player.name;
+    document.getElementById('ind-answered').textContent = answered + ' / ' + (total || '-');
+    document.getElementById('ind-score').textContent = me ? (me.rec.score + ' pts') : '0 pts';
+    document.getElementById('ind-rank').textContent = me ? ('#' + me.rank + ' / ' + lb.length) : '-';
+    document.getElementById('ind-score-card').classList.toggle('hidden', isCourse);
+    document.getElementById('ind-rank-card').classList.toggle('hidden', isCourse);
+    document.getElementById('ind-rank-wrap').classList.toggle('hidden', isCourse);
+
+    var btn = document.getElementById('btn-ind-start');
+    var doneMsg = document.getElementById('ind-done-msg');
+    var sub = document.getElementById('ind-sub');
+    doneMsg.classList.add('hidden');
+    btn.classList.remove('hidden');
+
+    btn.onclick = startIndividu;
+    if (status === 'LOBI') {
+      btn.disabled = true;
+      btn.textContent = '⏳ Menunggu pentadbir membuka sesi';
+      sub.textContent = 'Anda telah berdaftar. Butang Mula akan aktif sebaik sahaja pentadbir membuka sesi.';
+    } else if (total > 0 && answered >= total) {
+      if (!player.hasDetails && !isCourse) {
+        btn.disabled = false;
+        btn.textContent = '📝 Lengkapkan Maklumat untuk Dihubungi';
+        btn.onclick = showDetailsForm;
+      } else {
+        btn.classList.add('hidden');
+      }
+      doneMsg.classList.remove('hidden');
+      sub.textContent = isCourse ? 'Terima kasih atas penilaian anda.' : 'Kedudukan akan terus berubah apabila peserta lain bermain, sehingga pentadbir menutup sesi dan memuktamadkan pemenang.';
+    } else {
+      btn.disabled = false;
+      btn.textContent = answered > 0 ? ('▶ Sambung Soalan ' + (answered + 1)) : ('▶ Mula Sekarang (' + total + ' soalan)');
+      btn.onclick = startIndividu;
+      sub.textContent = 'Mula bila-bila masa anda bersedia. Timer setiap soalan hanya bermula selepas soalan dipaparkan.';
+    }
+
+    renderRankingList('ind-rank-list', lb.slice(0, 10), !isCourse, total, player.id);
+    showView('view-individu');
+  }
+
+  function startIndividu() {
+    if (ind.loading || ind.submitting || ind.inQuestion) return;
+    ind.loading = true;
+    var btn = document.getElementById('btn-ind-start');
+    btn.disabled = true;
+    btn.textContent = 'Memuatkan soalan...';
+    document.getElementById('individu-next-wrap').classList.add('hidden');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        ind.loading = false;
+        if (!res || !res.success) {
+          showIndividuHome(null);
+          return showModal({ icon: '❌', title: 'Tidak Dapat Memuatkan Soalan', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+        }
+        if (res.closed) {
+          showIndividuHome(null);
+          pollState();
+          return;
+        }
+        if (res.done) {
+          player.answered = res.answeredCount;
+          showIndividuHome(null);
+          pollState();
+          return;
+        }
+        beginIndividuQuestion(res);
+      })
+      .withFailureHandler(function(err) {
+        ind.loading = false;
+        showIndividuHome(null);
+        showModal({ icon: '❌', title: 'Ralat Sambungan', message: (err && err.message) ? err.message : String(err) });
+      })
+      .individuGetQuestion(player.quizPin, player.id);
+  }
+
+  function beginIndividuQuestion(res) {
+    ind.qIndex = res.qIndex;
+    ind.total = res.total;
+    ind.moduleType = res.moduleType;
+    ind.inQuestion = true;
+    ind.submitting = false;
+    ind.totalMs = res.question.time * 1000;
+    ind.endAt = Date.now() + res.remainingMs;
+
+    renderQuestionUI(res.question, res.qIndex, res.total, res.moduleType);
+    showView('view-play');
+    phoneTicker = makeTicker(5000);
+    if (res.remainingMs > 1500) SFX.question();
+    runIndividuTimer();
+  }
+
+  function runIndividuTimer() {
+    stopIndividuTimer();
+    var tick = function() {
+      var rem = Math.max(0, ind.endAt - Date.now());
+      updateTimerUI(rem, ind.totalMs);
+      phoneTicker(rem);
+      if (rem <= 0) {
+        stopIndividuTimer();
+        submitIndividu('', '');
+      }
+    };
+    ind.timer = setInterval(tick, 100);
+    tick();
+  }
+
+  function stopIndividuTimer() {
+    if (ind.timer) clearInterval(ind.timer);
+    ind.timer = null;
+  }
+
+  function submitIndividu(answer, comment) {
+    if (!ind.inQuestion || ind.submitting) return;
+    ind.submitting = true;
+    if (answer) SFX.click(); else SFX.timeUp();
+    ind.lastAnswer = answer;
+    ind.lastComment = comment;
+    stopIndividuTimer();
+    setOptionsDisabled(true);
+    showFeedbackUI('⏳', answer ? 'Menyemak Jawapan...' : '⏰ Masa Tamat', 'Merekod jawapan anda...', null, null);
+
+    google.script.run
+      .withSuccessHandler(function(res) { onIndividuSubmitted(res, answer); })
+      .withFailureHandler(function(err) {
+        ind.submitting = false;
+        // Kembali ke soalan supaya peserta boleh cuba hantar semula (timer diteruskan)
+        showView('view-play');
+        setOptionsDisabled(false);
+        runIndividuTimer();
+        showModal({ icon: '⚠️', title: 'Jawapan Belum Dihantar', message: 'Sambungan terputus: ' + ((err && err.message) ? err.message : err) + '. Sila tekan jawapan semula.' });
+      })
+      .submitIndividuAnswer(player.quizPin, player.id, ind.qIndex, answer, comment);
+  }
+
+  function onIndividuSubmitted(res, answer) {
+    ind.submitting = false;
+
+    if (!res || !res.success) {
+      if (res && res.retry && !ind.retried) {
+        ind.retried = true;
+        ind.submitting = false;
+        ind.inQuestion = true;
+        return setTimeout(function() { submitIndividu(ind.lastAnswer, ind.lastComment); }, 600 + Math.random() * 900);
+      }
+      if (res && res.retry) {
+        showView('view-play');
+        setOptionsDisabled(false);
+        runIndividuTimer();
+        return showModal({ icon: '⏳', title: 'Pelayan Sibuk', message: res.message });
+      }
+      ind.inQuestion = false;
+      document.getElementById('view-feedback').classList.add('hidden');
+      if (res && res.closed) { pollState(); return; }
+      showIndividuHome(null);
+      return showModal({ icon: '❌', title: 'Jawapan Tidak Direkod', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+    }
+
+    ind.inQuestion = false;
+    ind.retried = false;
+    player.answered = res.answeredCount;
+
+    if (res.duplicate) {
+      document.getElementById('view-feedback').classList.add('hidden');
+      showIndividuHome(null);
+      pollState();
+      return;
+    }
+
+    if (res.moduleType === 'PENILAIAN_KURSUS') {
+      showFeedbackUI('✅', 'Penilaian Diterima', res.timedOut ? 'Masa tamat — soalan ini dilangkau.' : ('Skala ' + answer + '/5 telah direkodkan.'), null, null);
+    } else if (res.timedOut) {
+      SFX.wrong();
+      showFeedbackUI('⏰', 'Masa Tamat!', 'Jawapan betul ialah ' + res.correctAnswer + '.', 0, res.totalScore);
+    } else if (res.isCorrect) {
+      SFX.correct();
+      showFeedbackUI('🎉', 'Jawapan Tepat!', res.moduleType === 'PENILAIAN_PENGETAHUAN' ? 'Jawapan anda betul.' : 'Tahniah! Markah dan bonus kelajuan telah ditambah.', res.pointsEarned, res.totalScore);
+    } else {
+      SFX.wrong();
+      showFeedbackUI('❌', 'Jawapan Kurang Tepat', 'Jawapan betul ialah ' + res.correctAnswer + '.', 0, res.totalScore);
+    }
+    if (res.done && res.moduleType !== 'PENILAIAN_KURSUS') setTimeout(function() { SFX.fanfare(); }, 700);
+
+    if (res.moduleType !== 'PENILAIAN_KURSUS' && res.rank) {
+      document.getElementById('fb-rank').textContent = '🏆 Kedudukan semasa: #' + res.rank + ' daripada ' + res.totalPlayers + ' peserta';
+    }
+
+    var wrap = document.getElementById('individu-next-wrap');
+    var btn = document.getElementById('btn-individu-next');
+    btn.textContent = res.done
+      ? (player.hasDetails ? '🏆 Lihat Kedudukan Saya' : '📝 Lengkapkan Maklumat & Lihat Kedudukan')
+      : ('⏭ Soalan Seterusnya (' + (res.answeredCount + 1) + ' / ' + res.total + ')');
+    wrap.classList.remove('hidden');
+  }
+
+  function nextIndividuQuestion() {
+    document.getElementById('individu-next-wrap').classList.add('hidden');
+    if (ind.total > 0 && player.answered >= ind.total) {
+      document.getElementById('view-feedback').classList.add('hidden');
+      if (!player.hasDetails && ind.moduleType !== 'PENILAIAN_KURSUS') return showDetailsForm();
+      showIndividuHome(null);
+      pollState();
+      return;
+    }
+    startIndividu();
+  }
+
+  function renderAvatarSelector() {
+    var avatarContainer = document.getElementById('avatar-selector');
+    if (!avatarContainer) return;
+    avatarContainer.innerHTML = '';
+
+    for (var i = 0; i < AVATARS.length; i++) {
+      (function(av, idx) {
+        var div = document.createElement('div');
+        div.className = 'avatar-item' + (idx === 0 ? ' selected' : '');
+        div.textContent = av;
+        div.onclick = function() {
+          var items = document.querySelectorAll('.avatar-item');
+          for (var j = 0; j < items.length; j++) {
+            items[j].classList.remove('selected');
+          }
+          div.classList.add('selected');
+          selectedAvatar = av;
+        };
+        avatarContainer.appendChild(div);
+      })(AVATARS[i], i);
+    }
+  }
+
+
+  function resetJoinFormToDefault() {
+    detectedSessionMode = 'KUIZ_LIVE';
+    document.getElementById('avatar-group').classList.remove('hidden');
+    document.getElementById('btn-join').textContent = 'Sertai Sesi Sekarang';
+    document.getElementById('detected-session-banner').classList.add('hidden');
+    document.getElementById('formal-assessment-fields').classList.add('hidden');
+    document.getElementById('join-name-label').textContent = 'Nama Panggilan (Nickname)';
+    document.getElementById('join-name').placeholder = 'Masukkan nama panggilan anda';
+    document.getElementById('participate-sub').textContent = 'Pilih avatar, masukkan PIN Sesi dan nama panggilan anda.';
+  }
+
+  function showFeedbackUI(icon, heading, sub, pointsEarned, totalScore) {
+    showView('view-feedback');
+    document.getElementById('fb-icon').textContent = icon;
+    document.getElementById('fb-heading').textContent = heading;
+    document.getElementById('fb-sub').textContent = sub;
+    document.getElementById('fb-score').textContent = pointsEarned !== null ? ('+' + pointsEarned + ' Mata') : '';
+    document.getElementById('fb-rank').textContent = '';
+    document.getElementById('fb-total-score').textContent = totalScore !== null ? ('Jumlah Markah Terkumpul: ' + totalScore + ' pts') : '';
+  }
+
+  function triggerBufferTop5(quizCfg) {
+    var box = document.getElementById('buffer-ranking-box');
+    var pill = document.getElementById('buffer-countdown-pill');
+    box.classList.remove('hidden');
+    renderRankingList('buffer-top5-list', latestLeaderboard.slice(0, 5), true);
+    pollState();
+
+    document.getElementById('buffer-bars').innerHTML = '<div class="ans-none">📊 Mengira jawapan peserta...</div>';
+    // Kira mundur selari dengan pelayan: masa tamat + graf (REVEAL_TOTAL_SEC) + Top 5 (buffer)
+    var bufLeft = REVEAL_TOTAL_SEC + (quizCfg.bufferSec || 5);
+    clearInterval(bufferLoop);
+
+    if (quizCfg.controlMode === 'AUTO') {
+      pill.textContent = '⏳ Soalan seterusnya dalam ' + bufLeft + 's';
+      bufferLoop = setInterval(function() {
+        bufLeft--;
+        if (bufLeft > 0) {
+          pill.textContent = '⏳ Soalan seterusnya dalam ' + bufLeft + 's';
+        } else {
+          pill.textContent = '🚀 Memuatkan soalan seterusnya...';
+          clearInterval(bufferLoop);
+          pollState();
+        }
+      }, 1000);
+    } else {
+      pill.textContent = '⏸️ Menunggu Pentadbir ke soalan seterusnya';
+    }
+  }
+
+  function renderFinalPodiumAndList(list, quizInfo, totalQ) {
+    if (!endSoundPlayed && quizInfo && quizInfo.moduleType === 'KUIZ_LIVE') {
+      endSoundPlayed = true;
+      SFX.victory();
+    }
+    var podiumEl = document.getElementById('final-podium');
+    var personalWrap = document.getElementById('my-personal-result-container');
+    var restWrap = document.getElementById('final-rest-wrapper');
+    var restList = document.getElementById('final-rest-list');
+    podiumEl.innerHTML = '';
+    personalWrap.innerHTML = '';
+    restList.innerHTML = '';
+
+    var mod = quizInfo ? quizInfo.moduleType : 'KUIZ_LIVE';
+
+    if (mod === 'PENILAIAN_KURSUS') {
+      document.getElementById('end-main-heading').textContent = '📋 Penilaian Kursus Selesai';
+      document.getElementById('end-sub-heading').textContent = 'Terima kasih atas maklum balas anda. Semua rekod telah disimpan.';
+      personalWrap.classList.remove('hidden');
+      personalWrap.innerHTML = '<div class="score-banner"><h3>✅ Maklum Balas Direkodkan</h3><p style="margin-top:6px;">Peserta: <strong>' + escapeHtml(player.name) + '</strong> (' + escapeHtml(player.division) + ')</p></div>';
+      restWrap.classList.add('hidden');
+      return;
+    }
+
+    document.getElementById('end-main-heading').textContent = '🏆 Keputusan Rasmi Sesi';
+    document.getElementById('end-sub-heading').textContent = 'Tahniah kepada semua pemenang dan peserta!';
+
+    if (!list || list.length === 0) return;
+
+    buildPodiumHtml(podiumEl, list);
+
+    if (player && player.id) {
+      var myRank = -1;
+      var myRecord = null;
+      for (var k = 0; k < list.length; k++) {
+        if (list[k].id === player.id) {
+          myRank = k + 1;
+          myRecord = list[k];
+          break;
+        }
+      }
+
+      if (myRecord && myRank > 0) {
+        personalWrap.classList.remove('hidden');
+        var maxPossible = Math.max(1, (totalQ || 1) * 100);
+        var pctText = (mod === 'PENILAIAN_PENGETAHUAN') ? (' (' + Math.round((myRecord.score / maxPossible) * 100) + '%)') : '';
+        var card = document.createElement('div');
+        card.className = 'my-result-card';
+        card.title = 'Klik untuk membuka E-Kupon Hadiah & Kod QR';
+        card.onclick = function() {
+          openPrizeCouponModal(myRecord, myRank, quizInfo);
+        };
+        card.innerHTML =
+          '<div class="mrc-left">' +
+            '<div class="mrc-avatar">' + escapeHtml(myRecord.avatar) + '</div>' +
+            '<div>' +
+              '<div class="mrc-rank-pill">KEDUDUKAN ANDA: TEMPAT #' + myRank + '</div>' +
+              '<div class="mrc-name">' + escapeHtml(myRecord.name) + '</div>' +
+              '<div class="mrc-score">Markah Akhir: <strong>' + myRecord.score + ' pts' + pctText + '</strong></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mrc-coupon-btn">🎟️ E-Kupon Hadiah</div>';
+        personalWrap.appendChild(card);
+      } else {
+        personalWrap.classList.add('hidden');
+      }
+    }
+
+    if (list.length > 3) {
+      restWrap.classList.remove('hidden');
+      var restPlayers = list.slice(3);
+      for (var j = 0; j < restPlayers.length; j++) {
+        var rp = restPlayers[j];
+        var divTag = (rp.division && rp.division !== '-') ? (' <span style="font-size:0.78rem; color:var(--muted);">(' + escapeHtml(rp.division) + ')</span>') : '';
+        var li = document.createElement('li');
+        li.className = 'rank-item';
+        li.innerHTML =
+          '<div class="rank-left">' +
+            '<span class="rank-num">#' + (j + 4) + '</span>' +
+            '<span style="font-size: 1.4rem;">' + escapeHtml(rp.avatar) + '</span>' +
+            '<span>' + escapeHtml(rp.name) + divTag + '</span>' +
+          '</div>' +
+          '<div class="rank-score">' + rp.score + ' pts</div>';
+        restList.appendChild(li);
+      }
+    } else {
+      restWrap.classList.add('hidden');
+    }
+  }
+
+  function openPrizeCouponModal(record, rank, quizInfo) {
+    var qTitle = (quizInfo && quizInfo.title) ? quizInfo.title : (player.quizTitle || 'KuizLive MITI');
+    var qPin = (quizInfo && quizInfo.pin) ? quizInfo.pin : player.quizPin;
+
+    var couponPayload = 'KUPON PENCAPAIAN KUIZLIVE MITI\n' +
+      'Sesi: ' + qTitle + ' (' + qPin + ')\n' +
+      'Kedudukan: Tempat #' + rank + '\n' +
+      'Peserta: ' + record.name + ' (' + (player.email || '-') + ')\n' +
+      'ID: ' + record.id + '\n' +
+      'Markah: ' + record.score + ' pts';
+
+    var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(couponPayload);
+
+    var couponHTML =
+      '<div class="coupon-ticket">' +
+        '<div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">' + escapeHtml(qTitle) + '</div>' +
+        '<div class="coupon-rank-badge">🏆 TEMPAT #' + rank + '</div>' +
+        '<div style="font-size:1.25rem; font-weight:800; margin-top:4px;">' + escapeHtml(record.avatar) + ' ' + escapeHtml(record.name) + '</div>' +
+        '<div style="font-size:0.82rem; color:var(--muted);">' + escapeHtml(player.email && player.email !== '-' ? player.email : '') + '</div>' +
+        '<div style="font-size:0.95rem; font-weight:700; color:var(--primary); margin-top:4px;">Jumlah Markah: ' + record.score + ' pts</div>' +
+        '<img src="' + qrUrl + '" class="coupon-qr" alt="QR Kupon Hadiah">' +
+        '<div class="coupon-meta">' +
+          'ID Pengesahan: <strong>' + escapeHtml(record.id) + '</strong> • PIN: <strong>' + escapeHtml(qPin) + '</strong><br>' +
+          'Sila tunjukkan e-kupon & Kod QR ini kepada urus setia / penganjur untuk tuntutan hadiah.' +
+        '</div>' +
+      '</div>';
+
+    showModal({
+      icon: '🎟️',
+      title: 'E-Kupon Pencapaian Sesi',
+      message: '',
+      confirmText: 'Tutup Kupon',
+      extraHTML: couponHTML
+    });
+  }
+
+  // ==========================================
+  // MAKLUMAT PEMENANG (KUIZ LIVE — MOD INDIVIDU)
+  // ==========================================
+  function showDetailsForm() {
+    var saved = storageGet('kuizlive_details') || {};
+    document.getElementById('det-name').value = document.getElementById('det-name').value || saved.name || '';
+    document.getElementById('det-email').value = document.getElementById('det-email').value || saved.email || '';
+    document.getElementById('det-division').value = document.getElementById('det-division').value || saved.division || '';
+    document.getElementById('det-position').value = document.getElementById('det-position').value || saved.position || '';
+    document.getElementById('view-feedback').classList.add('hidden');
+    showView('view-details');
+  }
+
+  function saveDetails() {
+    var d = {
+      name: document.getElementById('det-name').value.trim(),
+      email: document.getElementById('det-email').value.trim(),
+      division: document.getElementById('det-division').value.trim(),
+      position: document.getElementById('det-position').value.trim()
+    };
+    if (!d.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) {
+      return showModal({ icon: '⚠️', title: 'Maklumat Tidak Lengkap', message: 'Sila isi Nama Penuh dan alamat e-mel yang sah supaya penganjur boleh menghubungi anda.' });
+    }
+    var btn = document.getElementById('btn-save-details');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = '💾 Simpan & Lihat Kedudukan';
+        if (!res || !res.success) {
+          return showModal({ icon: '❌', title: 'Gagal Menyimpan', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+        }
+        storageSet('kuizlive_details', d);
+        SFX.success();
+        player.hasDetails = true;
+        player.email = d.email;
+        showIndividuHome(null);
+        pollState();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = '💾 Simpan & Lihat Kedudukan';
+        showModal({ icon: '❌', title: 'Ralat Sambungan', message: (err && err.message) ? err.message : String(err) });
+      })
+      .updatePlayerDetails(player.quizPin, player.id, d);
+  }
+
+  function collectJoinDetails() {
+    return {
+      name: document.getElementById('join-name').value.trim(),
+      email: document.getElementById('join-email').value.trim(),
+      division: document.getElementById('join-division').value.trim(),
+      position: document.getElementById('join-position').value.trim()
+    };
+  }
+
+  function setJoinBusy(busy, text) {
+    var btn = document.getElementById('btn-join');
+    btn.disabled = busy;
+    btn.textContent = busy ? (text || 'Memuatkan...') : joinButtonText();
+  }
+
+  function joinButtonText() {
+    if (detectedSessionMode === 'PENILAIAN_PENGETAHUAN') return '📝 Mula Ujian';
+    if (detectedSessionMode === 'PENILAIAN_KURSUS') return '📋 Buka Borang Penilaian';
+    return 'Sertai Sesi Sekarang';
+  }
+
+  // ==========================================
+  // PENILAIAN PENGETAHUAN — GAYA PEPERIKSAAN
+  // ==========================================
+  var examTicker = makeTicker(10000);
+  var exam = { pin: '', attemptId: '', phase: '', title: '', questions: [], answers: {}, idx: 0, endAt: 0, limitMs: 0, timer: null, saveTimer: null, dirty: false, saving: false, submitting: false, active: false };
+
+  function startExam(pin, details) {
+    if (!details.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) {
+      return showModal({ icon: '⚠️', title: 'Maklumat Diperlukan', message: 'Sila isi Nama Penuh dan E-mel yang sah. E-mel digunakan untuk memadankan keputusan ujian Pra dan Pasca anda.' });
+    }
+    setJoinBusy(true, 'Menyediakan set soalan...');
+    google.script.run
+      .withSuccessHandler(function(res) {
+        setJoinBusy(false);
+        if (!res || !res.success) {
+          return showModal({ icon: '❌', title: 'Tidak Dapat Memulakan Ujian', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+        }
+        storageSet('kuizlive_details', details);
+        exam.pin = pin;
+        if (res.submitted) return showExamResult(res.result, res.autoSubmitted);
+        beginExam(res.attempt);
+      })
+      .withFailureHandler(function(err) {
+        setJoinBusy(false);
+        showModal({ icon: '❌', title: 'Ralat Sambungan', message: (err && err.message) ? err.message : String(err) });
+      })
+      .examStart(pin, details);
+  }
+
+  function beginExam(a) {
+    exam.attemptId = a.attemptId;
+    exam.phase = a.phase;
+    exam.title = a.title;
+    exam.questions = a.questions || [];
+    exam.answers = a.answers || {};
+    exam.idx = 0;
+    exam.limitMs = a.timeLimitMs || 0;
+    exam.endAt = (a.remainingMs === null || a.remainingMs === undefined) ? 0 : (Date.now() + a.remainingMs);
+    exam.dirty = false;
+    exam.submitting = false;
+    exam.active = true;
+    exam.warned60 = false;
+    examTicker = makeTicker(10000);
+
+    // Mula pada soalan pertama yang belum dijawab (jika menyambung semula)
+    for (var i = 0; i < exam.questions.length; i++) {
+      if (!exam.answers[exam.questions[i].id]) { exam.idx = i; break; }
+    }
+
+    document.getElementById('exam-title').textContent = a.title;
+    document.getElementById('exam-phase').textContent = a.phase === 'PASCA' ? '📗 UJIAN PASCA' : '📘 UJIAN PRA';
+    document.getElementById('exam-who').textContent = a.name + ' · ' + a.email;
+    document.getElementById('exam-timer').classList.toggle('hidden', !exam.endAt);
+    setExamSaveStatus(Object.keys(exam.answers).length ? '💾 Jawapan terdahulu dipulihkan' : '');
+
+    clearInterval(exam.timer);
+    if (exam.endAt) {
+      exam.timer = setInterval(tickExamTimer, 500);
+      tickExamTimer();
+    }
+    renderExam();
+    showView('view-exam');
+  }
+
+  function tickExamTimer() {
+    var rem = Math.max(0, exam.endAt - Date.now());
+    // Amaran bunyi: 1 minit & 10 saat terakhir
+    if (rem <= 60000 && !exam.warned60) { exam.warned60 = true; if (exam.limitMs > 60000) SFX.warn(); }
+    if (rem <= 10000 && rem > 0) examTicker(rem);
+    var m = Math.floor(rem / 60000);
+    var s = Math.floor((rem % 60000) / 1000);
+    var el = document.getElementById('exam-timer');
+    el.textContent = '⏱ ' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    el.classList.toggle('exam-timer-warn', rem <= 60000);
+    if (rem <= 0) {
+      clearInterval(exam.timer);
+      submitExam(true);
+    }
+  }
+
+  function renderExam() {
+    var nav = document.getElementById('exam-nav');
+    nav.innerHTML = '';
+    var answered = 0;
+    for (var i = 0; i < exam.questions.length; i++) {
+      (function(idx) {
+        var q = exam.questions[idx];
+        var b = document.createElement('button');
+        var isAns = !!exam.answers[q.id];
+        if (isAns) answered++;
+        b.className = 'exam-nav-btn' + (isAns ? ' answered' : '') + (idx === exam.idx ? ' current' : '');
+        b.textContent = idx + 1;
+        b.onclick = function() { exam.idx = idx; renderExam(); };
+        nav.appendChild(b);
+      })(i);
+    }
+    document.getElementById('exam-progress').textContent = answered + ' / ' + exam.questions.length + ' dijawab';
+
+    var q = exam.questions[exam.idx];
+    if (!q) return;
+    document.getElementById('exam-q-no').textContent = 'Soalan ' + (exam.idx + 1) + ' daripada ' + exam.questions.length;
+    document.getElementById('exam-q-text').textContent = q.text;
+    var box = document.getElementById('exam-options');
+    box.innerHTML = '';
+    var labels = ['A', 'B', 'C', 'D'];
+    for (var j = 0; j < q.options.length; j++) {
+      (function(opt, pos) {
+        var btn = document.createElement('button');
+        var sel = exam.answers[q.id] === opt.key;
+        btn.className = 'exam-opt' + (sel ? ' selected' : '');
+        btn.innerHTML = '<span class="exam-opt-badge">' + labels[pos] + '</span><span></span>';
+        btn.lastChild.textContent = opt.text;
+        btn.onclick = function() { selectExamAnswer(q.id, opt.key); };
+        box.appendChild(btn);
+      })(q.options[j], j);
+    }
+    document.getElementById('exam-prev').disabled = (exam.idx === 0);
+    document.getElementById('exam-next').classList.toggle('hidden', exam.idx >= exam.questions.length - 1);
+  }
+
+  function examGo(delta) {
+    exam.idx = Math.max(0, Math.min(exam.questions.length - 1, exam.idx + delta));
+    renderExam();
+    window.scrollTo(0, 0);
+  }
+
+  function selectExamAnswer(qid, key) {
+    if (!exam.active || exam.submitting) return;
+    SFX.click();
+    if (exam.answers[qid] === key) delete exam.answers[qid]; // klik sekali lagi untuk batal pilihan
+    else exam.answers[qid] = key;
+    exam.dirty = true;
+    renderExam();
+    scheduleExamSave();
+  }
+
+  function setExamSaveStatus(text) {
+    document.getElementById('exam-save-status').textContent = text || '';
+  }
+
+  function scheduleExamSave() {
+    clearTimeout(exam.saveTimer);
+    setExamSaveStatus('✏️ Belum disimpan...');
+    exam.saveTimer = setTimeout(saveExamNow, 1500);
+  }
+
+  function saveExamNow() {
+    if (!exam.active || exam.submitting || !exam.dirty) return;
+    if (exam.saving) { scheduleExamSave(); return; }
+    exam.saving = true;
+    exam.dirty = false;
+    setExamSaveStatus('💾 Menyimpan...');
+    google.script.run
+      .withSuccessHandler(function(res) {
+        exam.saving = false;
+        if (res && res.submitted) return showExamResult(res.result, res.autoSubmitted);
+        if (!res || !res.success) {
+          exam.dirty = true;
+          setExamSaveStatus('⚠️ Gagal simpan — akan dicuba semula');
+          scheduleExamSave();
+          return;
+        }
+        setExamSaveStatus('✅ Disimpan automatik');
+        if (res.remainingMs !== null && res.remainingMs !== undefined) exam.endAt = Date.now() + res.remainingMs;
+      })
+      .withFailureHandler(function() {
+        exam.saving = false;
+        exam.dirty = true;
+        setExamSaveStatus('⚠️ Tiada sambungan — akan dicuba semula');
+        clearTimeout(exam.saveTimer);
+        exam.saveTimer = setTimeout(saveExamNow, 4000);
+      })
+      .examSaveProgress(exam.pin, exam.attemptId, exam.answers);
+  }
+
+  function confirmSubmitExam() {
+    var unanswered = [];
+    for (var i = 0; i < exam.questions.length; i++) {
+      if (!exam.answers[exam.questions[i].id]) unanswered.push(i + 1);
+    }
+    showModal({
+      icon: unanswered.length ? '⚠️' : '✅',
+      title: 'Hantar Jawapan?',
+      message: unanswered.length
+        ? ('Masih ada ' + unanswered.length + ' soalan belum dijawab (No. ' + unanswered.join(', ') + '). Jawapan tidak boleh diubah selepas dihantar.')
+        : 'Semua soalan telah dijawab. Jawapan tidak boleh diubah selepas dihantar.',
+      confirmText: 'Ya, Hantar',
+      cancelText: 'Semak Semula',
+      onConfirm: function() { submitExam(false); }
+    });
+  }
+
+  function submitExam(isAuto) {
+    if (!exam.active || exam.submitting) return;
+    exam.submitting = true;
+    clearTimeout(exam.saveTimer);
+    clearInterval(exam.timer);
+    showLoader(isAuto ? 'Masa tamat — menghantar jawapan anda...' : 'Menghantar jawapan...');
+    var attempt = function(tries) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success && res.submitted) {
+            hideLoader();
+            return showExamResult(res.result, isAuto);
+          }
+          if (tries < 3) return setTimeout(function() { attempt(tries + 1); }, 2000);
+          hideLoader();
+          exam.submitting = false;
+          showModal({ icon: '❌', title: 'Gagal Menghantar', message: ((res && res.message) ? res.message : 'Ralat pelayan.') + ' Jawapan anda masih disimpan — sila tekan Hantar sekali lagi.' });
+        })
+        .withFailureHandler(function(err) {
+          if (tries < 3) return setTimeout(function() { attempt(tries + 1); }, 2000);
+          hideLoader();
+          exam.submitting = false;
+          showModal({ icon: '❌', title: 'Tiada Sambungan', message: 'Jawapan belum dihantar. Semak internet anda dan tekan Hantar sekali lagi.' });
+        })
+        .examSubmit(exam.pin, exam.attemptId, exam.answers);
+    };
+    attempt(1);
+  }
+
+  function showExamResult(r, isAuto) {
+    if (exam.active) SFX.success();
+    exam.active = false;
+    exam.submitting = false;
+    clearInterval(exam.timer);
+    clearTimeout(exam.saveTimer);
+    hideLoader();
+
+    document.getElementById('exr-title').textContent = r.title || exam.title || '';
+    document.getElementById('exr-phase').textContent = r.phase === 'PASCA' ? '📗 UJIAN PASCA' : '📘 UJIAN PRA';
+    document.getElementById('exr-note').textContent = isAuto ? '⏰ Masa tamat — jawapan anda telah dihantar secara automatik.' : 'Jawapan anda telah direkodkan. Terima kasih.';
+    document.getElementById('exr-score').textContent = r.score + ' / ' + r.total;
+    document.getElementById('exr-percent').textContent = r.percent + '%';
+
+    var cmp = document.getElementById('exr-compare');
+    if (r.compare && r.compare.PRA !== null && r.compare.PASCA !== null) {
+      var diff = Math.round((r.compare.PASCA - r.compare.PRA) * 10) / 10;
+      cmp.innerHTML = '';
+      cmp.textContent = 'Pra ' + r.compare.PRA + '%  →  Pasca ' + r.compare.PASCA + '%  (' + (diff >= 0 ? '▲ +' : '▼ ') + diff + ')';
+      cmp.classList.remove('hidden');
+    } else {
+      cmp.classList.add('hidden');
+    }
+
+    var rv = document.getElementById('exr-review');
+    rv.innerHTML = '';
+    if (r.review && r.review.length) {
+      for (var i = 0; i < r.review.length; i++) {
+        var it = r.review[i];
+        var li = document.createElement('li');
+        li.className = 'rank-item';
+        li.style.display = 'block';
+        var h = document.createElement('div');
+        h.style.fontWeight = '700';
+        h.textContent = (it.isCorrect ? '✅ ' : '❌ ') + it.no + '. ' + it.text;
+        var d = document.createElement('div');
+        d.style.fontSize = '0.85rem';
+        d.style.color = 'var(--muted)';
+        d.style.marginTop = '4px';
+        d.textContent = 'Jawapan anda: ' + (it.chosen || '(tiada)') + (it.isCorrect ? '' : '  •  Jawapan betul: ' + it.correct);
+        li.appendChild(h);
+        li.appendChild(d);
+        rv.appendChild(li);
+      }
+      document.getElementById('exr-review-wrap').classList.remove('hidden');
+    } else {
+      document.getElementById('exr-review-wrap').classList.add('hidden');
+    }
+    showView('view-exam-result');
+  }
+
+  window.addEventListener('beforeunload', function(e) {
+    if (exam.active && !exam.submitting) {
+      if (exam.dirty) saveExamNow();
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // ==========================================
+  // PENILAIAN KURSUS — BORANG SKALA 1–5
+  // ==========================================
+  var survey = { pin: '', details: {}, items: [], labels: [], ratings: {} };
+
+  function openSurvey(pin, details) {
+    if (details.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) {
+      return showModal({ icon: '⚠️', title: 'E-mel Tidak Sah', message: 'Sila betulkan format e-mel, atau biarkan kosong.' });
+    }
+    setJoinBusy(true, 'Membuka borang...');
+    google.script.run
+      .withSuccessHandler(function(res) {
+        setJoinBusy(false);
+        if (!res || !res.success) {
+          return showModal({ icon: '❌', title: 'Borang Tidak Dapat Dibuka', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+        }
+        survey.pin = res.pin;
+        survey.details = details;
+        survey.items = res.items;
+        survey.labels = res.labels;
+        survey.ratings = {};
+        document.getElementById('survey-title').textContent = res.title;
+        document.getElementById('survey-comment').value = '';
+        renderSurvey();
+        showView('view-survey');
+      })
+      .withFailureHandler(function(err) {
+        setJoinBusy(false);
+        showModal({ icon: '❌', title: 'Ralat Sambungan', message: (err && err.message) ? err.message : String(err) });
+      })
+      .surveyGetForm(pin);
+  }
+
+  function renderSurvey(missing) {
+    var legend = document.getElementById('survey-legend');
+    legend.innerHTML = '';
+    for (var l = 0; l < 5; l++) {
+      var chip = document.createElement('span');
+      chip.className = 'progress-tag';
+      chip.textContent = (l + 1) + ' = ' + survey.labels[l];
+      legend.appendChild(chip);
+    }
+
+    var box = document.getElementById('survey-items');
+    box.innerHTML = '';
+    for (var i = 0; i < survey.items.length; i++) {
+      (function(it) {
+        var wrap = document.createElement('div');
+        wrap.className = 'survey-item' + (missing && missing.indexOf(it.no) !== -1 ? ' missing' : '');
+        wrap.id = 'survey-item-' + it.no;
+        var t = document.createElement('div');
+        t.className = 'survey-text';
+        t.textContent = it.no + '. ' + it.text;
+        wrap.appendChild(t);
+        var row = document.createElement('div');
+        row.className = 'likert-row';
+        for (var v = 1; v <= 5; v++) {
+          (function(val) {
+            var b = document.createElement('button');
+            b.addEventListener('click', function() { SFX.click(); });
+            b.className = 'likert-btn' + (survey.ratings[it.id] === val ? ' selected' : '');
+            b.innerHTML = '<strong>' + val + '</strong><small></small>';
+            b.lastChild.textContent = survey.labels[val - 1];
+            b.onclick = function() {
+              survey.ratings[it.id] = val;
+              wrap.classList.remove('missing');
+              var sibs = row.querySelectorAll('.likert-btn');
+              for (var k = 0; k < sibs.length; k++) sibs[k].classList.toggle('selected', k === val - 1);
+              updateSurveyProgress();
+            };
+            row.appendChild(b);
+          })(v);
+        }
+        wrap.appendChild(row);
+        box.appendChild(wrap);
+      })(survey.items[i]);
+    }
+    updateSurveyProgress();
+  }
+
+  function updateSurveyProgress() {
+    var n = Object.keys(survey.ratings).length;
+    document.getElementById('survey-progress').textContent = n + ' / ' + survey.items.length + ' dijawab';
+  }
+
+  function submitSurvey() {
+    var missing = [];
+    for (var i = 0; i < survey.items.length; i++) {
+      if (!survey.ratings[survey.items[i].id]) missing.push(survey.items[i].no);
+    }
+    if (missing.length) {
+      renderSurvey(missing);
+      var first = document.getElementById('survey-item-' + missing[0]);
+      if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return showModal({ icon: '⚠️', title: 'Belum Lengkap', message: 'Sila pilih skala untuk pernyataan No. ' + missing.join(', ') + '.' });
+    }
+    var btn = document.getElementById('btn-survey-submit');
+    btn.disabled = true;
+    btn.textContent = 'Menghantar...';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.textContent = '📨 Hantar Penilaian';
+        if (!res || !res.success) {
+          if (res && res.missing) renderSurvey(res.missing);
+          return showModal({ icon: '❌', title: 'Gagal Menghantar', message: (res && res.message) ? res.message : 'Ralat pelayan.' });
+        }
+        SFX.success();
+        document.getElementById('survey-done-note').textContent = res.updated
+          ? 'Respons terdahulu anda (e-mel yang sama) telah dikemas kini.'
+          : 'Maklum balas anda telah direkodkan.';
+        showView('view-survey-done');
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = '📨 Hantar Penilaian';
+        showModal({ icon: '❌', title: 'Ralat Sambungan', message: 'Penilaian belum dihantar. Semak internet anda dan cuba lagi.' });
+      })
+      .surveySubmit(survey.pin, survey.details, survey.ratings, document.getElementById('survey-comment').value.trim());
+  }
+</script>
+<script src="js/manual.js"></script>
 </body>
 </html>
